@@ -1,0 +1,9 @@
+spring:
+  config:
+    import: optional:aws-secretsmanager:Iheartworld-database-credentials
+  cloud:
+    aws:
+      region:
+        static: us-east-2
+      stack:
+        auto: false

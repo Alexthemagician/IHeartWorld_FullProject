@@ -1,0 +1,90 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { HttpClient } from '@angular/common/http';
+import { Group } from '../common/group';
+import { environment } from '../../environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class DataTransferService {
+
+  private groupUrl = environment.apiBaseUrl + '/groups';
+  private groupMembersUrl = environment.apiBaseUrl + '/groupMembers';
+  private dataSource = new BehaviorSubject<any>(null);
+  currentData = this.dataSource.asObservable();
+
+  constructor(private httpClient: HttpClient) { }
+
+  changeData(data: any) {
+    this.dataSource.next(data);
+  }
+
+
+
+  getUserByEmail(email: string): Observable<any> {
+    return this.httpClient.get<any>(environment.apiBaseUrl + `/user/by-email?email=${encodeURIComponent(email)}`);
+  }
+
+  postGroupData(groupData: any): Observable<any> {
+  return this.httpClient.post<any>(this.groupUrl, groupData);
+}
+
+  getGroups(): Observable<Group[]> {
+    return this.httpClient.get<GetResponse>(this.groupUrl).pipe(
+      map((response: GetResponse): Group[] => response._embedded.groups)
+    );
+  }
+
+  getGroupById(groupId: number): Observable<any> {
+    return this.httpClient.get<Group>(`${this.groupUrl}/${groupId}`);
+  }
+
+  addMemberToGroup(newMember: any): Observable<any> {
+    return this.httpClient.post<any>(this.groupMembersUrl, newMember);
+  }
+
+  getMemberId(groupId: number, userId: string): Observable<any> {
+    return this.httpClient.get<any>(`${this.groupMembersUrl}/by-id`, { params: { groupId, userId } });
+
+  }
+
+  removeMemberFromGroup(groupId: number, memberIdentifier: string | number): Observable<any> {
+    if (typeof memberIdentifier === 'string') {
+      return this.httpClient.delete(`${this.groupMembersUrl}?groupId=${groupId}&memberName=${encodeURIComponent(memberIdentifier)}`);
+    } else {
+      return this.httpClient.delete(`${this.groupMembersUrl}/group/${groupId}/member/${memberIdentifier}`);
+    }
+  }
+
+  getCurrentGroupId(): number {
+    const currentData = this.dataSource.getValue();
+    return currentData ? currentData.groupId : 0;
+  }
+
+  getCurrentUserId(): string {
+    const currentData = this.dataSource.getValue();
+    return currentData ? currentData.userId : '';
+  }
+
+  getMembersOfGroup(groupId: number): Observable<string[]> {
+    return this.httpClient.get<any>(`${this.groupMembersUrl}?groupId=${groupId}`).pipe(
+      map((response: any) => response.members || [])
+    );
+
+  }
+}
+
+
+
+interface GetResponse {
+  _embedded: {
+    groups: Group[];
+    groupMembers: string[];
+  };
+}
+
+
+
+
